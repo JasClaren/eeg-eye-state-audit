@@ -1,5 +1,7 @@
 # EEG eye-state data: the 97% is the clock
 
+*Capita Selecta of Data Science final project.*
+
 An exploratory analysis of the public **EEG Eye State** recording (14 Emotiv channels, 117 s, one person), and a proposal plus working prototype for **HonestSplit**, a validation audit for sensor and biosignal machine learning.
 
 ## Finding
