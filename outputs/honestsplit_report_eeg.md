@@ -33,4 +33,4 @@
 - Collect more independent sessions/subjects; evaluate on people the model has never seen.
 - Re-run this audit in CI: exit code 2 means a leak was detected.
 
-_HonestSplit prototype v0.1, run 2026-12-13 22:22 in 23 s._
+_HonestSplit prototype v0.1, run 2026-12-14 02:00 in 22 s._

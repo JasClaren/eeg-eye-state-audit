@@ -4,13 +4,25 @@ A validation audit for time-ordered sensor and biosignal datasets. It answers on
 
 > Does this validation scheme measure the signal, or just the clock?
 
+The walkthrough with results is [`notebooks/04_honestsplit_tool.ipynb`](../notebooks/04_honestsplit_tool.ipynb).
+
 ## Run it
+
+From the command line:
 
 ```powershell
 python honestsplit/honestsplit.py data/eeg-headset.csv --label eye_state --fs 128 --out outputs/honestsplit_report_eeg
 ```
 
-Options: `--group <column>` adds subject/session-wise validation, `--features a,b,c` picks columns, `--folds` (default 10), `--gap` purge gap in seconds (default 1.0). It writes `<out>.md`, `<out>.html` and `<out>.json`. The exit code is **2 when random K-fold overstates the honest score by more than 15 points**, so it can fail a CI pipeline.
+From Python:
+
+```python
+import honestsplit as hs
+res = hs.run_audit("data/eeg-headset.csv", label="eye_state", fs=128.0)   # dict: grade, leak, reasons, scores
+hs.save_report(res, "outputs/honestsplit_report_eeg")                     # writes .md and .json
+```
+
+Options: `--group <column>` adds subject/session-wise validation, `--features a,b,c` picks columns, `--folds` (default 10), `--gap` purge gap in seconds (default 1.0). It writes `<out>.md` (readable report) and `<out>.json` (all numbers). The exit code is **2 when random K-fold overstates the honest score by more than 15 points**, so it can fail a CI pipeline.
 
 Requires Python 3 with numpy, pandas and scikit-learn.
 
@@ -29,11 +41,11 @@ Requires Python 3 with numpy, pandas and scikit-learn.
 
 | Dataset | Best random K-fold | Best honest | Grade |
 |---|---|---|---|
-| `data/eeg-headset.csv` | 97.3% | ~50% | F |
+| `data/eeg-headset.csv` | 97.3% | 50.6% | F |
 | `demo/real_signal.csv` (synthetic, real signal plus drift) | 96.4% | 78.3% | D |
 | `demo/iid_rows.csv` (synthetic, independent rows) | 75.5% | 75.5% | A |
 
-Regenerate the synthetic controls with `python honestsplit/make_demo_data.py honestsplit/demo`.
+The reports are in `outputs/honestsplit_report_eeg.md` and `honestsplit/demo/report_*.md`. Regenerate the synthetic controls with `python honestsplit/make_demo_data.py honestsplit/demo`.
 
 ## Limits
 

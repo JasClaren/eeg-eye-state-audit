@@ -19,10 +19,11 @@ Checks
 Usage
   python honestsplit.py DATA.csv --label eye_state --fs 128 [--group subject] [--features a,b,c]
                         [--folds 10] [--gap 1.0] [--out report] [--max-rows 20000]
-Outputs report.md, report.html, report.json next to --out.
+Outputs report.md and report.json next to --out.
+From Python: res = run_audit("data.csv", label="eye_state", fs=128); save_report(res, "report")
 Requires: numpy, pandas, scikit-learn.
 """
-import argparse, json, html, sys, time
+import argparse, json, sys, time
 import numpy as np
 import pandas as pd
 from sklearn.model_selection import KFold, GroupKFold
@@ -191,36 +192,45 @@ def to_markdown(r):
     return "\n".join(lines)
 
 
-def to_html(md_text):
-    body = []
-    for ln in md_text.splitlines():
-        e = html.escape(ln)
-        e = e.replace("**", "\u0000")
-        parts = e.split("\u0000"); e = "".join(f"<b>{p}</b>" if k % 2 else p for k, p in enumerate(parts))
-        e = "".join(f"<code>{p}</code>" if k % 2 else p for k, p in enumerate(e.split("`")))
-        if ln.startswith("# "): body.append(f"<h1>{e[2:]}</h1>")
-        elif ln.startswith("## "): body.append(f"<h2>{e[3:]}</h2>")
-        elif ln.startswith("- "): body.append(f"<li>{e[2:]}</li>")
-        elif ln.startswith("|---"): continue
-        elif ln.startswith("|"):
-            cells = [c.strip() for c in ln.strip("|").split("|")]
-            body.append("<tr>" + "".join(f"<td>{c}</td>" for c in cells) + "</tr>")
-        elif ln.strip(): body.append(f"<p>{e}</p>")
-    out, intable, inlist = [], False, False
-    for b in body:
-        if b.startswith("<tr>") and not intable: out.append("<table>"); intable = True
-        if not b.startswith("<tr>") and intable: out.append("</table>"); intable = False
-        if b.startswith("<li>") and not inlist: out.append("<ul>"); inlist = True
-        if not b.startswith("<li>") and inlist: out.append("</ul>"); inlist = False
-        out.append(b)
-    if intable: out.append("</table>")
-    if inlist: out.append("</ul>")
-    css = ("body{font:16px/1.55 system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;color:#191919}"
-           "table{border-collapse:collapse;margin:1rem 0}td{border-bottom:1px solid #ddd;padding:6px 12px}"
-           "tr:first-child td{font-weight:600}h1{font-size:28px}h2{margin-top:2rem}")
-    return f"<!DOCTYPE html><html><head><meta charset='utf-8'><title>HonestSplit audit</title><style>{css}</style></head><body>{''.join(out)}</body></html>"
-
 # ---------------------------------------------------------------- main
+
+def run_audit(csv, label, fs=1.0, features=None, group=None, folds=10, gap=1.0, max_rows=20000):
+    """Run every check on one CSV and return the results as a dict (grade, leak flag, reasons, scores)."""
+    t0 = time.time()
+    df = pd.read_csv(csv)
+    if len(df) > max_rows:  # keep time order; subsample evenly
+        step = int(np.ceil(len(df) / max_rows)); df = df.iloc[::step].reset_index(drop=True); fs /= step
+    feats = list(features) if features else [c for c in df.select_dtypes("number").columns if c not in (label, group)]
+    y = pd.factorize(df[label])[0]
+    if len(np.unique(y)) != 2:
+        raise ValueError("prototype supports binary labels only")
+    integ, bad = check_integrity(df, feats)
+    X = df[feats].mask(np.repeat(bad[:, None], len(feats), 1)).interpolate(limit_direction="both").values
+    struct = check_structure(X, y, fs)
+    gap = int(round(gap * fs)); k = folds
+    groups = df[group].values if group else None
+    schemes = ["random", "blocked", "forward"] + (["group"] if group else [])
+    scores = {s: {m: score(X, y, fn, s, k, gap, groups) for m, fn in MODELS.items()} for s in schemes}
+    tcol = np.arange(len(y)).reshape(-1, 1).astype(float)
+    canary = lambda: KNeighborsClassifier(5)
+    y_shift = np.roll(y, len(y) // 2)
+    res = dict(file=str(csv), fs=fs, features=feats, integrity=integ, structure=struct, scores=scores,
+               canary_random=score(tcol, y, canary, "random", k), canary_blocked=score(tcol, y, canary, "blocked", k, gap),
+               misaligned_random=score(X, y_shift, MODELS["1-nearest-neighbour"], "random", k),
+               misaligned_blocked=score(X, y_shift, MODELS["1-nearest-neighbour"], "blocked", k, gap),
+               honest_best=max(v for s in schemes if s != "random" for v in scores[s].values()))
+    res["grade"], res["leak"], res["reasons"] = grade(res)
+    res["run_at"] = time.strftime("%Y-%m-%d %H:%M"); res["runtime_s"] = time.time() - t0
+    return res
+
+
+def save_report(res, out):
+    """Write <out>.md (readable report) and <out>.json (all numbers); return the Markdown text."""
+    md = to_markdown(res)
+    open(out + ".md", "w", encoding="utf-8").write(md)
+    open(out + ".json", "w", encoding="utf-8").write(json.dumps(res, indent=2, default=float))
+    return md
+
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -231,36 +241,12 @@ def main(argv=None):
     ap.add_argument("--folds", type=int, default=10); ap.add_argument("--gap", type=float, default=1.0, help="purge gap in seconds")
     ap.add_argument("--out", default="honestsplit_report"); ap.add_argument("--max-rows", type=int, default=20000)
     a = ap.parse_args(argv)
-    t0 = time.time()
-    df = pd.read_csv(a.csv)
-    if len(df) > a.max_rows:  # keep time order; subsample evenly
-        step = int(np.ceil(len(df) / a.max_rows)); df = df.iloc[::step].reset_index(drop=True); a.fs /= step
-    feats = a.features.split(",") if a.features else [c for c in df.select_dtypes("number").columns if c not in (a.label, a.group)]
-    y = pd.factorize(df[a.label])[0]
-    if len(np.unique(y)) != 2:
-        sys.exit("prototype supports binary labels only")
-    integ, bad = check_integrity(df, feats)
-    X = df[feats].mask(np.repeat(bad[:, None], len(feats), 1)).interpolate(limit_direction="both").values
-    struct = check_structure(X, y, a.fs)
-    gap = int(round(a.gap * a.fs)); k = a.folds
-    groups = df[a.group].values if a.group else None
-    schemes = ["random", "blocked", "forward"] + (["group"] if a.group else [])
-    scores = {s: {m: score(X, y, fn, s, k, gap, groups) for m, fn in MODELS.items()} for s in schemes}
-    tcol = np.arange(len(y)).reshape(-1, 1).astype(float)
-    canary = lambda: KNeighborsClassifier(5)
-    y_shift = np.roll(y, len(y) // 2)
-    res = dict(file=a.csv, fs=a.fs, features=feats, integrity=integ, structure=struct, scores=scores,
-               canary_random=score(tcol, y, canary, "random", k), canary_blocked=score(tcol, y, canary, "blocked", k, gap),
-               misaligned_random=score(X, y_shift, MODELS["1-nearest-neighbour"], "random", k),
-               misaligned_blocked=score(X, y_shift, MODELS["1-nearest-neighbour"], "blocked", k, gap),
-               honest_best=max(v for s in schemes if s != "random" for v in scores[s].values()))
-    res["grade"], res["leak"], res["reasons"] = grade(res)
-    res["run_at"] = time.strftime("%Y-%m-%d %H:%M"); res["runtime_s"] = time.time() - t0
-    md = to_markdown(res)
-    open(a.out + ".md", "w", encoding="utf-8").write(md)
-    open(a.out + ".html", "w", encoding="utf-8").write(to_html(md))
-    open(a.out + ".json", "w", encoding="utf-8").write(json.dumps(res, indent=2, default=float))
-    print(md)
+    try:
+        res = run_audit(a.csv, a.label, a.fs, a.features.split(",") if a.features else None, a.group,
+                        a.folds, a.gap, a.max_rows)
+    except ValueError as e:
+        sys.exit(str(e))
+    print(save_report(res, a.out))
     return 2 if res["leak"] else 0
 
 

@@ -95,6 +95,6 @@
     "4 rows are sensor glitches (most channels extreme at once, worst |z| = 35,010); they were interpolated before modelling.",
     "Only 24 contiguous label runs: the effective number of independent examples is tiny, whatever the row count says."
   ],
-  "run_at": "2026-12-13 22:22",
-  "runtime_s": 22.688934326171875
+  "run_at": "2026-12-14 02:00",
+  "runtime_s": 22.219460487365723
 }

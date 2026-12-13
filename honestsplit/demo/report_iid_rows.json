@@ -67,6 +67,6 @@
     "Honest splits (75.5%) agree with random K-fold (75.5%) within 5 points.",
     "Under honest splits the best model reaches 75.5%: the signal generalises across time."
   ],
-  "run_at": "2026-12-13 22:22",
-  "runtime_s": 11.22603464126587
+  "run_at": "2026-12-14 02:00",
+  "runtime_s": 12.068280458450317
 }

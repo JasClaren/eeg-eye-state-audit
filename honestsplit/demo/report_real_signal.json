@@ -70,6 +70,6 @@
     "Under honest splits the best model reaches 78.3%: the signal generalises across time.",
     "Only 16 contiguous label runs: the effective number of independent examples is tiny, whatever the row count says."
   ],
-  "run_at": "2026-12-13 22:22",
-  "runtime_s": 21.159888982772827
+  "run_at": "2026-12-14 02:00",
+  "runtime_s": 21.03706383705139
 }
