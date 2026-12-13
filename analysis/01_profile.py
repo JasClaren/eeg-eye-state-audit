@@ -1,50 +1,71 @@
-"""Step 1: profile structure and data quality of the EEG eye-state recording."""
-import sys
+"""Step 1: structure and data quality of the EEG eye-state recording.
+
+Usage: python analysis/01_profile.py data/eeg-headset.csv [outputs/tables]
+Saves: eda_overview.csv, eda_channel_summary.csv, eda_label_runs.csv, eda_glitch_rows.csv, eda_autocorr.csv
+"""
+import os, sys
 import numpy as np
 import pandas as pd
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from common import load, clean, segments, FS
 
-path = sys.argv[1]
-df = pd.read_csv(path)
-ch = [c for c in df.columns if c != "eye_state"]
+OUT = sys.argv[2] if len(sys.argv) > 2 else "outputs/tables"
+os.makedirs(OUT, exist_ok=True)
+df_raw, ch = load(sys.argv[1])
+df, glitch = clean(df_raw, ch)
+y = df.eye_state.values
 
-print("shape", df.shape)
-print("dtypes\n", df.dtypes.value_counts())
-print("nulls", int(df.isna().sum().sum()), "dup rows", int(df.duplicated().sum()))
-print("\nlabel counts\n", df.eye_state.value_counts().sort_index(),
-      "\nshare\n", df.eye_state.value_counts(normalize=True).round(4))
+# --- per-channel summary: raw distribution, robust spread, extremes
+x = df_raw[ch]
+med = x.median(); mad = (x - med).abs().median() * 1.4826
+ext = ((x - med) / mad).abs() > 8
+summ = pd.DataFrame({
+    "mean_raw": x.mean(), "sd_raw": x.std(), "min_raw": x.min(), "p01_raw": x.quantile(0.01),
+    "median": med, "p99_raw": x.quantile(0.99), "max_raw": x.max(), "robust_sd": mad,
+    "extreme_samples_|z|>8": ext.sum(), "extreme_in_glitch_rows": ext[glitch].sum(),
+    "sd_after_glitch_fix": df[ch].std(),
+    "lag1_autocorr": [df[c].autocorr(1) for c in ch],
+})
+summ.index.name = "channel"
+summ.round(3).to_csv(f"{OUT}/eda_channel_summary.csv")
+print(summ.round(1).to_string())
 
-fs = 128
-print("\nduration at 128 Hz: %.1f s" % (len(df) / fs))
+# --- glitch rows (most channels extreme at the same instant)
+g = df_raw.loc[glitch, ch].copy()
+g.insert(0, "time_s", (g.index / FS).round(3)); g.insert(1, "eye_state", df_raw.eye_state[glitch])
+g.to_csv(f"{OUT}/eda_glitch_rows.csv", index_label="row")
+print("\nglitch rows:\n", g.round(1).to_string())
 
-# label runs (contiguous blocks)
-runs = (df.eye_state != df.eye_state.shift()).cumsum()
-seg = df.groupby(runs).agg(state=("eye_state", "first"), n=("eye_state", "size"))
-seg["start_s"] = df.groupby(runs).apply(lambda g: g.index[0] / fs).values
-seg["dur_s"] = seg.n / fs
-print("\nnumber of label segments", len(seg))
-print(seg.to_string())
-print("\nsegment duration by state\n", seg.groupby("state").dur_s.describe())
+# --- label runs (contiguous blocks)
+seg = segments(y)
+runs = pd.DataFrame({"seg": seg, "y": y}).groupby("seg").agg(eye_state=("y", "first"), samples=("y", "size"))
+runs["state_name"] = runs.eye_state.map({1: "open", 2: "closed"})
+runs["start_s"] = pd.Series(np.arange(len(y)) / FS).groupby(seg).first().round(3).values
+runs["duration_s"] = (runs.samples / FS).round(3)
+runs["blink_like"] = (runs.eye_state == 2) & (runs.duration_s < 0.6)
+runs.to_csv(f"{OUT}/eda_label_runs.csv", index_label="run")
+print("\nlabel runs:\n", runs.to_string())
+print("\nrun duration by state:\n", runs.groupby("state_name").duration_s.describe().round(2))
 
-desc = df[ch].describe(percentiles=[0.001, 0.01, 0.5, 0.99, 0.999]).T
-print("\nchannel describe\n", desc.round(1).to_string())
+# --- autocorrelation decay (mean over channels, glitch rows fixed)
+Xc = (df[ch].values - df[ch].values.mean(0)) / df[ch].values.std(0)
+lags = [1, 2, 4, 8, 16, 32, 64, 128, 256, 384, 640, 1280]
+ac = pd.DataFrame({"lag_samples": lags, "lag_s": np.round(np.array(lags) / FS, 4),
+                   "mean_autocorr": [np.mean([np.corrcoef(Xc[:-L, j], Xc[L:, j])[0, 1] for j in range(len(ch))]) for L in lags]})
+ac.round(4).to_csv(f"{OUT}/eda_autocorr.csv", index=False)
+print("\nautocorrelation:\n", ac.round(3).to_string(index=False))
 
-# robust outlier flag: > 8 robust SD from channel median
-med = df[ch].median()
-mad = (df[ch] - med).abs().median() * 1.4826
-z = (df[ch] - med) / mad
-bad = (z.abs() > 8)
-print("\nrobust |z|>8 per channel\n", bad.sum().to_string())
-badrow = bad.any(axis=1)
-print("rows with any |z|>8:", int(badrow.sum()), "at indices",
-      list(df.index[badrow][:40]))
-print("extreme values (>10000 or <3000):")
-ext = (df[ch] > 10000) | (df[ch] < 3000)
-for i in df.index[ext.any(axis=1)]:
-    print(i, round(i / fs, 2), df.loc[i, ch][ext.loc[i]].to_dict(), "label", df.eye_state[i])
-
-# sample-to-sample similarity (autocorrelation) -> leakage risk
-clean = df.loc[~badrow, ch]
-ac = {c: clean[c].autocorr(lag=1) for c in ch}
-print("\nlag-1 autocorrelation per channel", {k: round(v, 3) for k, v in ac.items()})
-for lag in [1, 8, 32, 128, 640]:
-    print("lag", lag, "mean autocorr", round(np.mean([clean[c].autocorr(lag=lag) for c in ch]), 3))
+# --- overview
+counts = df.eye_state.value_counts()
+local = ext.any(axis=1) & ~glitch
+ov = pd.Series({
+    "rows": len(df), "channels": len(ch), "sampling_rate_hz": FS, "duration_s": round(len(df) / FS, 2),
+    "missing_values": int(df_raw.isna().sum().sum()), "duplicate_rows": int(df_raw.duplicated().sum()),
+    "open_samples (label 1)": int(counts.get(1, 0)), "closed_samples (label 2)": int(counts.get(2, 0)),
+    "closed_share": round(float((y == 2).mean()), 4), "label_runs": int(len(runs)),
+    "blink_like_closed_runs (<0.6 s)": int(runs.blink_like.sum()), "glitch_rows_interpolated": int(glitch.sum()),
+    "rows_with_local_extremes_kept": int(local.sum()), "max_raw_value": float(x.values.max()),
+    "mean_lag1_autocorr": round(float(ac.mean_autocorr.iloc[0]), 4),
+}, dtype=object)
+ov.to_csv(f"{OUT}/eda_overview.csv", header=["value"], index_label="item")
+print("\noverview:\n", ov.to_string())

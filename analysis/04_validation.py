@@ -1,7 +1,11 @@
 """Step 4: how much of the 'famous' accuracy is leakage?
 Compare random K-fold vs blocked (purged) K-fold vs forward (train-past/test-future),
-for raw-sample models, a timestamp-only 'canary' model, and windowed EEG features."""
-import sys, json
+for raw-sample models, a timestamp-only 'canary' model, and windowed EEG features.
+
+Usage: python analysis/04_validation.py data/eeg-headset.csv [outputs/tables]
+Saves: validation_results.csv, label_lag_scan.csv, window_feature_importance.csv
+"""
+import os, sys, json
 import numpy as np
 import pandas as pd
 from scipy import signal
@@ -12,10 +16,11 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import accuracy_score, balanced_accuracy_score
-sys.path.insert(0, sys.argv[2])
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import load, clean, bandpass, FS, BANDS
 
-OUT = sys.argv[3]
+OUT = sys.argv[2] if len(sys.argv) > 2 else "outputs/tables"
+os.makedirs(OUT, exist_ok=True)
 df, ch = load(sys.argv[1])
 df, _ = clean(df, ch)
 y_all = (df.eye_state.values == 2).astype(int)

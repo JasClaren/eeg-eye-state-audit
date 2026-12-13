@@ -1,11 +1,17 @@
-"""Step 2: which label is 'eyes closed'? Spectral comparison per state + per-channel effect sizes."""
-import sys
+"""Step 2: which label is 'eyes closed'? Spectral comparison per state + per-channel effect sizes.
+
+Usage: python analysis/02_spectra.py data/eeg-headset.csv [outputs/tables]
+Saves: eda_psd_by_state.csv, eda_band_power_ratio.csv, eda_alpha_effect_size.csv, eda_run_frontal_peaks.csv
+"""
+import os, sys
 import numpy as np
 import pandas as pd
 from scipy import signal
-sys.path.insert(0, sys.argv[2])
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import load, clean, bandpass, segments, FS, BANDS
 
+OUT = sys.argv[2] if len(sys.argv) > 2 else "outputs/tables"
+os.makedirs(OUT, exist_ok=True)
 df, ch = load(sys.argv[1])
 df, badrow = clean(df, ch)
 X = bandpass(df[ch].values)
@@ -68,3 +74,19 @@ for s in np.unique(seg):
     idx = np.where(seg == s)[0]
     pk = np.abs(lowX[idx][:, fr]).max()
     print(f"seg {s:2d} state {y[idx[0]]} dur {len(idx)/FS:5.2f}s  frontal 0.5-8Hz peak |amp| {pk:7.1f}")
+
+# ---- save tables (label 1 = open, 2 = closed)
+psd_long = pd.concat([pd.DataFrame({"freq_hz": np.round(f, 2), "channel": c, "power_open": psd[1][:, i], "power_closed": psd[2][:, i]})
+                      for i, c in enumerate(ch)])
+psd_long["ratio_closed_over_open"] = psd_long.power_closed / psd_long.power_open
+psd_long.round(5).to_csv(f"{OUT}/eda_psd_by_state.csv", index=False)
+bp = pd.DataFrame(rows); bp.index.name = "band"
+bp.round(4).to_csv(f"{OUT}/eda_band_power_ratio.csv")  # closed / open band power, runs >= 2 s
+d.rename("cohens_d_log_alpha_closed_minus_open").round(4).to_csv(f"{OUT}/eda_alpha_effect_size.csv", index_label="channel")
+peaks = []
+for s in np.unique(seg):
+    idx = np.where(seg == s)[0]
+    peaks.append(dict(run=int(s), eye_state=int(y[idx[0]]), duration_s=round(len(idx) / FS, 3),
+                      frontal_peak_abs_uv=round(float(np.abs(lowX[idx][:, fr]).max()), 2)))
+pd.DataFrame(peaks).to_csv(f"{OUT}/eda_run_frontal_peaks.csv", index=False)
+print("saved tables to", OUT)

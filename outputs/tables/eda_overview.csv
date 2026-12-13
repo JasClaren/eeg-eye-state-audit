@@ -1,0 +1,16 @@
+item,value
+rows,14980
+channels,14
+sampling_rate_hz,128
+duration_s,117.03
+missing_values,0
+duplicate_rows,0
+open_samples (label 1),8257
+closed_samples (label 2),6723
+closed_share,0.4488
+label_runs,24
+blink_like_closed_runs (<0.6 s),5
+glitch_rows_interpolated,4
+rows_with_local_extremes_kept,177
+max_raw_value,715897.0
+mean_lag1_autocorr,0.9707

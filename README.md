@@ -32,58 +32,84 @@ eeg-eye-state-audit/
 │   ├── 03_drift_and_lag.py       # slow drift, label-lag scan, transition-locked averages
 │   ├── 04_validation.py          # shuffled vs time-blocked vs forward CV, timestamp canary, window features
 │   ├── 05_robustness.py          # label-misalignment test, 24 honest configurations, transition timing
-│   └── 06_export_figures.py      # six PNG figures + chart data for the report page
+│   ├── 06_export_figures.py      # result figures fig1–fig6 + chart data for the report page
+│   └── 07_eda_figures.py         # descriptive EDA figures fig7–fig10 (data quality, labels, distributions, correlation)
 ├── honestsplit/
 │   ├── honestsplit.py            # proposed tool: validation audit CLI (grade A–F, CI exit code)
 │   ├── make_demo_data.py         # synthetic control datasets (real signal + drift, independent rows)
 │   ├── demo/                     # audit reports for the two control datasets
 │   └── README.md                 # tool documentation
 ├── outputs/
-│   ├── tables/                   # every result table saved as CSV
-│   ├── figures/                  # every figure saved as PNG
+│   ├── tables/                   # every table saved as CSV (eda_*.csv = exploratory analysis, others = models)
+│   ├── figures/                  # every figure saved as PNG (fig1–fig10)
 │   ├── report/index.html         # full report with interactive charts
-│   └── honestsplit_report_eeg.*  # HonestSplit audit of the EEG file (md / html / json)
+│   ├── honestsplit_report_eeg.*  # HonestSplit audit of the EEG file (md / html / json)
+│   └── logs/                     # console output of each step (created by run_all.py, not committed)
 ├── report_src/                   # report template + build script (fills every number from the results)
-├── requirements.txt
+├── run_all.py                    # reproduces everything above with one command
+├── requirements.txt              # pinned library versions
 └── README.md
 ```
 
 ## How to run (Windows, PowerShell)
 
-Requirements: Python 3.10 or newer (developed on 3.13).
+Requirements: Python 3.11–3.13 (tested on Python 3.13.5, Windows 11). Library versions are pinned in `requirements.txt`.
 
 ```powershell
-cd "D:\Download\CapSelect"
+git clone https://github.com/JasClaren/eeg-eye-state-audit.git
+cd eeg-eye-state-audit
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 pip install -r requirements.txt
+python run_all.py
 ```
 
-Then run the analysis in order (each script reads the outputs of the earlier ones):
+`run_all.py` regenerates every table, figure, audit and the report page from `data/eeg-headset.csv` in about 6 minutes on a laptop, and saves each step's console output to `outputs/logs/`. All randomness is seeded (folds, models, synthetic data). We checked reproducibility by rebuilding the repository from a clean copy with every output deleted: all 12 steps succeeded and every table matched the committed one, apart from the run date and runtime fields of the audit reports and one random-forest AUC that differed in the 5th decimal place, because the multi-threaded forest can add its tree averages in a different order.
+
+To run one step on its own (each step reads the tables written by the steps before it):
 
 ```powershell
 python analysis/01_profile.py data/eeg-headset.csv
-python analysis/02_spectra.py data/eeg-headset.csv analysis
-python analysis/03_drift_and_lag.py data/eeg-headset.csv analysis
-python analysis/04_validation.py data/eeg-headset.csv analysis outputs/tables
-python analysis/05_robustness.py data/eeg-headset.csv analysis outputs/tables
-python analysis/06_export_figures.py data/eeg-headset.csv analysis outputs
-```
-
-Run the HonestSplit audits and rebuild the report:
-
-```powershell
+python analysis/02_spectra.py data/eeg-headset.csv
+python analysis/03_drift_and_lag.py data/eeg-headset.csv
+python analysis/04_validation.py data/eeg-headset.csv
+python analysis/05_robustness.py data/eeg-headset.csv
+python analysis/06_export_figures.py data/eeg-headset.csv
+python analysis/07_eda_figures.py data/eeg-headset.csv
 python honestsplit/make_demo_data.py honestsplit/demo
 python honestsplit/honestsplit.py data/eeg-headset.csv --label eye_state --fs 128 --out outputs/honestsplit_report_eeg
-python honestsplit/honestsplit.py honestsplit/demo/real_signal.csv --label state --fs 128 --out honestsplit/demo/report_real_signal
-python honestsplit/honestsplit.py honestsplit/demo/iid_rows.csv --label label --fs 1 --out honestsplit/demo/report_iid_rows
 python report_src/build_report.py .
 ```
 
-Approximate runtimes: scripts 01–03 and 06 take under a minute each, 04 and 05 a few minutes each, and each HonestSplit audit under a minute. The synthetic demo CSVs are not stored in the repository: `make_demo_data.py` regenerates them identically from a fixed seed.
+Steps 04 and 05 take a few minutes each; every other step finishes in under a minute. The synthetic demo CSVs are not stored in the repository, because `make_demo_data.py` regenerates them identically from a fixed seed.
 
 If PowerShell blocks `Activate.ps1`, run this once: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+
+## Figures and tables for the paper
+
+| Figure (`outputs/figures/`) | What it shows | Paper section |
+|---|---|---|
+| `fig7_data_quality.png` | 4 sensor glitches vs 177 kept physiological extremes | Data Description |
+| `fig8_label_structure.png` | Class balance and the 24 label runs (5 blink-length) | Data Description |
+| `fig3_timeline.png` | Whole recording: frontal activity and occipital alpha with eye-closed periods shaded | Data Description / EDA |
+| `fig9_channel_distributions.png` | Per-channel values by eye state, with Cohen's d | EDA |
+| `fig10_channel_correlation.png` | 14 × 14 channel correlation matrix | EDA |
+| `fig5_autocorrelation.png` | How fast neighbouring samples stop resembling each other | EDA |
+| `fig4_occipital_spectrum.png` | O1/O2 spectrum, eyes open vs closed: no alpha rise | EDA |
+| `fig6_transition_locked.png` | Frontal eye-movement bursts just before labelled transitions | EDA |
+| `fig1_validation_gap.png` | Shuffled vs time-blocked accuracy for every model and the timestamp canary | EDA / Discussion |
+| `fig2_misalignment.png` | Shuffled accuracy survives labels shifted out of sync | EDA / Discussion |
+
+| Table (`outputs/tables/`) | Contents |
+|---|---|
+| `eda_overview.csv`, `eda_channel_summary.csv` | Dataset facts; per-channel statistics, extremes, autocorrelation |
+| `eda_label_runs.csv`, `eda_glitch_rows.csv` | The 24 label runs; the 4 glitch rows with their raw values |
+| `eda_psd_by_state.csv`, `eda_band_power_ratio.csv`, `eda_alpha_effect_size.csv` | Spectra by eye state; closed/open band-power ratios; alpha effect sizes |
+| `eda_level_stats.csv`, `eda_lag_correlation.csv`, `eda_transition_windows.csv`, `eda_run_level_means.csv`, `eda_run_frontal_peaks.csv` | Slow drift, label-lag scan and transition analysis |
+| `eda_autocorr.csv`, `eda_channel_correlation.csv` | Autocorrelation decay; channel correlation matrix |
+| `validation_results.csv`, `misalignment_test.csv`, `robustness_auc.csv` | All model scores under each validation scheme |
+| `transition_timing.csv`, `label_lag_scan.csv`, `window_feature_importance.csv` | Per-transition timing; label-shift scan; feature importances |
 
 ## Evaluation protocol
 

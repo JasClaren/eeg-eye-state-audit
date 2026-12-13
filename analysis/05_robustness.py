@@ -1,5 +1,9 @@
-"""Step 5: robustness of the 'honest accuracy ~ chance' finding + label-misalignment test + per-transition timing."""
-import sys
+"""Step 5: robustness of the 'honest accuracy ~ chance' finding + label-misalignment test + per-transition timing.
+
+Usage: python analysis/05_robustness.py data/eeg-headset.csv [outputs/tables]
+Saves: misalignment_test.csv, robustness_auc.csv, transition_timing.csv
+"""
+import os, sys
 import numpy as np
 import pandas as pd
 from scipy import signal
@@ -9,10 +13,11 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import accuracy_score, balanced_accuracy_score, roc_auc_score
-sys.path.insert(0, sys.argv[2])
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import load, clean, bandpass, causal_bandpass, FS, BANDS
 
-OUT = sys.argv[3]
+OUT = sys.argv[2] if len(sys.argv) > 2 else "outputs/tables"
+os.makedirs(OUT, exist_ok=True)
 df, ch = load(sys.argv[1])
 df, _ = clean(df, ch)
 y = (df.eye_state.values == 2).astype(int)

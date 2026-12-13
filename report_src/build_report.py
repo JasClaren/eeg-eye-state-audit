@@ -90,6 +90,7 @@ missing = set(re.findall(r"\{\{(\w+)\}\}", tpl)) - set(vals)
 assert not missing, missing
 out = re.sub(r"\{\{(\w+)\}\}", lambda mm: vals[mm.group(1)], tpl)
 out = out.replace("/*DATA*/null", json.dumps(data, separators=(",", ":")))
+import os; os.makedirs(f"{ROOT}/outputs/report", exist_ok=True)
 open(f"{ROOT}/outputs/report/index.html", "w", encoding="utf-8").write(out)
 for k, val in vals.items():
     if k != "audit_rows":

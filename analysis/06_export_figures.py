@@ -1,15 +1,20 @@
-"""Step 6: export chart data (JSON for the web report) and static PNG figures (for slides / Word)."""
-import sys, json
+"""Step 6: export chart data (JSON for the web report) and static PNG figures (for slides / Word).
+
+Usage: python analysis/06_export_figures.py data/eeg-headset.csv [outputs]
+Saves: figures/fig1-fig6 PNGs and page_data.json (reads the tables written by steps 04-05)
+"""
+import os, sys, json
 import numpy as np
 import pandas as pd
 from scipy import signal
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-sys.path.insert(0, sys.argv[2])
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import load, clean, bandpass, segments, FS
 
-OUT = sys.argv[3]
+OUT = sys.argv[2] if len(sys.argv) > 2 else "outputs"
+os.makedirs(f"{OUT}/figures", exist_ok=True)
 T = f"{OUT}/tables"
 df0, ch = load(sys.argv[1])
 raw0 = df0[ch].values.copy()

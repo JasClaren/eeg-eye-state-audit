@@ -1,0 +1,17 @@
+signal,r_in_sync,peak_r,peak_lag_s
+"occipital alpha envelope (O1,O2,P7,P8)",0.0538,-0.183,-2.8125
+"frontal slow level (AF3,AF4,F7,F8)",0.1108,0.2965,0.9375
+AF3 slow level,0.1381,0.3162,0.875
+F7 slow level,-0.1278,-0.1448,-0.3125
+F3 slow level,0.0715,-0.1154,-2.1875
+FC5 slow level,-0.0479,-0.0779,2.9375
+T7 slow level,-0.0047,-0.085,2.625
+P7 slow level,-0.0784,-0.1749,2.0
+O1 slow level,0.037,0.0448,-0.4375
+O2 slow level,0.0448,0.0461,-0.1875
+P8 slow level,0.0613,0.0674,0.3125
+T8 slow level,0.0982,0.203,3.0
+FC6 slow level,0.1015,0.2102,0.875
+F4 slow level,0.1329,0.2411,0.875
+F8 slow level,0.1419,0.349,1.25
+AF4 slow level,0.1709,0.3677,0.9375
