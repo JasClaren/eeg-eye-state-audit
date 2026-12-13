@@ -1,0 +1,75 @@
+{
+  "file": "honestsplit/demo/real_signal.csv",
+  "fs": 128.0,
+  "features": [
+    "ch1",
+    "ch2",
+    "ch3",
+    "ch4",
+    "ch5",
+    "ch6"
+  ],
+  "integrity": {
+    "rows": 15000,
+    "missing": 0,
+    "duplicate_rows": 0,
+    "corrupt_rows": 0,
+    "corrupt_at_rows": [],
+    "local_extreme_rows": 0,
+    "local_extreme_by_channel": {},
+    "worst_abs_z": 4.0859193348331395,
+    "flat_channels": []
+  },
+  "structure": {
+    "lag1_autocorr": 0.9797766024905573,
+    "autocorr": {
+      "1": 0.9797766024905573,
+      "2": 0.9601532060343548,
+      "4": 0.9225129804966251,
+      "8": 0.8524807080603845,
+      "16": 0.7334285948918083,
+      "32": 0.56699665432925,
+      "64": 0.39915216982519724,
+      "128": 0.30398730918869804,
+      "256": 0.24359593294359008,
+      "512": 0.19895471029496217,
+      "1024": 0.10823494009612662
+    },
+    "decorrelation_s": 0.5,
+    "label_runs": 16,
+    "median_run_s": 8.37109375,
+    "min_run_s": 1.3671875,
+    "max_run_s": 11.7265625,
+    "duration_s": 117.1875
+  },
+  "scores": {
+    "random": {
+      "1-nearest-neighbour": 0.9644501668903074,
+      "random forest": 0.9032685809282255
+    },
+    "blocked": {
+      "1-nearest-neighbour": 0.701776974567003,
+      "random forest": 0.7831120840992707
+    },
+    "forward": {
+      "1-nearest-neighbour": 0.6629399266646105,
+      "random forest": 0.746822704271044
+    }
+  },
+  "canary_random": 0.9989967406189377,
+  "canary_blocked": 0.5256120388540285,
+  "misaligned_random": 0.9383058500805366,
+  "misaligned_blocked": 0.47698288350944507,
+  "honest_best": 0.7831120840992707,
+  "grade": "D",
+  "leak": true,
+  "reasons": [
+    "A model that sees only the timestamp reaches 99.9% balanced accuracy under random K-fold: random K-fold on this data rewards remembering *when* a sample was recorded.",
+    "With labels deliberately shifted out of sync with the signal, random K-fold still reports 93.8%, so a random-K-fold score here is not evidence of a signal-label link.",
+    "The best random-K-fold score (96.4%) drops to 78.3% under honest splits (random K-fold overstates by 18 points).",
+    "Under honest splits the best model reaches 78.3%: the signal generalises across time.",
+    "Only 16 contiguous label runs: the effective number of independent examples is tiny, whatever the row count says."
+  ],
+  "run_at": "2026-12-13 22:22",
+  "runtime_s": 21.159888982772827
+}

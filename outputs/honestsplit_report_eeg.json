@@ -1,0 +1,100 @@
+{
+  "file": "data/eeg-headset.csv",
+  "fs": 128.0,
+  "features": [
+    "AF3",
+    "F7",
+    "F3",
+    "FC5",
+    "T7",
+    "P",
+    "O1",
+    "O2",
+    "P8",
+    "T8",
+    "FC6",
+    "F4",
+    "F8",
+    "AF4"
+  ],
+  "integrity": {
+    "rows": 14980,
+    "missing": 0,
+    "duplicate_rows": 0,
+    "corrupt_rows": 4,
+    "corrupt_at_rows": [
+      898,
+      10386,
+      11509,
+      13179
+    ],
+    "local_extreme_rows": 177,
+    "local_extreme_by_channel": {
+      "AF3": 37,
+      "T7": 72,
+      "P": 91,
+      "O2": 3,
+      "P8": 19,
+      "T8": 23,
+      "FC6": 3,
+      "F4": 6,
+      "F8": 39,
+      "AF4": 36
+    },
+    "worst_abs_z": 35010.10036203103,
+    "flat_channels": []
+  },
+  "structure": {
+    "lag1_autocorr": 0.9706911757431536,
+    "autocorr": {
+      "1": 0.9706911757431536,
+      "2": 0.9265424849727452,
+      "4": 0.8989745632738064,
+      "8": 0.8703182795747365,
+      "16": 0.8121642037633935,
+      "32": 0.6959329573202454,
+      "64": 0.5432698536522749,
+      "128": 0.37575822747193205,
+      "256": 0.2093945602895758,
+      "512": 0.08539673657385084,
+      "1024": 0.15903727016870392
+    },
+    "decorrelation_s": 1.0,
+    "label_runs": 24,
+    "median_run_s": 3.91796875,
+    "min_run_s": 0.1640625,
+    "max_run_s": 18.7578125,
+    "duration_s": 117.03125
+  },
+  "scores": {
+    "random": {
+      "1-nearest-neighbour": 0.9732378664425125,
+      "random forest": 0.9276808767777365
+    },
+    "blocked": {
+      "1-nearest-neighbour": 0.46743703785848384,
+      "random forest": 0.4828370308437604
+    },
+    "forward": {
+      "1-nearest-neighbour": 0.4734494082680307,
+      "random forest": 0.5060140316079605
+    }
+  },
+  "canary_random": 0.9980695819849942,
+  "canary_blocked": 0.5156244587300529,
+  "misaligned_random": 0.9691518711216249,
+  "misaligned_blocked": 0.5250078942659608,
+  "honest_best": 0.5060140316079605,
+  "grade": "F",
+  "leak": true,
+  "reasons": [
+    "A model that sees only the timestamp reaches 99.8% balanced accuracy under random K-fold: random K-fold on this data rewards remembering *when* a sample was recorded.",
+    "With labels deliberately shifted out of sync with the signal, random K-fold still reports 96.9%, so a random-K-fold score here is not evidence of a signal-label link.",
+    "The best random-K-fold score (97.3%) drops to 50.6% under honest splits (random K-fold overstates by 47 points).",
+    "Under honest splits the best model reaches 50.6% (chance is 50%): no generalisable signal was found with these features.",
+    "4 rows are sensor glitches (most channels extreme at once, worst |z| = 35,010); they were interpolated before modelling.",
+    "Only 24 contiguous label runs: the effective number of independent examples is tiny, whatever the row count says."
+  ],
+  "run_at": "2026-12-13 22:22",
+  "runtime_s": 22.688934326171875
+}

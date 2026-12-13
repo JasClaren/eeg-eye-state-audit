@@ -1,0 +1,48 @@
+features,model,scheme,gap_s,acc,bacc
+raw 14-ch sample,kNN (k=1),random,0.0,0.973497997329773,0.9732378664425125
+raw 14-ch sample,kNN (k=5),random,0.0,0.9632176234979973,0.9625307576436302
+raw 14-ch sample,Random forest,random,0.0,0.9346461949265688,0.932081417772517
+raw 14-ch sample,Logistic regression,random,0.0,0.6398531375166889,0.6251004043085534
+timestamp only (canary),kNN (k=5),random,0.0,0.9979973297730307,0.997934655743802
+raw 14-ch sample,kNN (k=1),blocked,0.0,0.5087449933244326,0.5041261129095572
+raw 14-ch sample,kNN (k=5),blocked,0.0,0.5110814419225634,0.5049605569524654
+raw 14-ch sample,Random forest,blocked,0.0,0.5207610146862484,0.5131883105020659
+raw 14-ch sample,Logistic regression,blocked,0.0,0.3775033377837116,0.36126912703316416
+timestamp only (canary),kNN (k=5),blocked,0.0,0.6639519359145527,0.6605150028342617
+raw 14-ch sample,kNN (k=1),blocked,1.0,0.47710280373831776,0.46743703785848384
+raw 14-ch sample,kNN (k=5),blocked,1.0,0.47570093457943924,0.46445209650969593
+raw 14-ch sample,Random forest,blocked,1.0,0.4874499332443258,0.47609071878415204
+raw 14-ch sample,Logistic regression,blocked,1.0,0.3643524699599466,0.348068701992086
+timestamp only (canary),kNN (k=5),blocked,1.0,0.5257009345794392,0.5156244587300529
+raw 14-ch sample,kNN (k=1),forward,1.0,0.4653824146481022,0.4734494082680307
+raw 14-ch sample,kNN (k=5),forward,1.0,0.46957848559984744,0.478406932032285
+raw 14-ch sample,Random forest,forward,1.0,0.48588594316231165,0.5025880818305112
+raw 14-ch sample,Logistic regression,forward,1.0,0.40806790005721916,0.43880827213781803
+timestamp only (canary),kNN (k=5),forward,1.0,0.5174518405493038,0.5322320204168594
+1-s windows: all 70 window features,Random forest,random,0.0,0.8580645161290322,0.8559691482226693
+1-s windows: all 70 window features,Gradient boosting,random,0.0,0.9010752688172043,0.9011010507489381
+1-s windows: all 70 window features,Logistic regression,random,0.0,0.7268817204301076,0.7240386765034652
+1-s windows: band power only (no slow level),Random forest,random,0.0,0.6645161290322581,0.6556002682763247
+1-s windows: band power only (no slow level),Gradient boosting,random,0.0,0.6688172043010753,0.6639280125195618
+1-s windows: band power only (no slow level),Logistic regression,random,0.0,0.6580645161290323,0.6532807958864297
+1-s windows: alpha power only,Random forest,random,0.0,0.5978494623655914,0.5900961323496535
+1-s windows: alpha power only,Gradient boosting,random,0.0,0.5440860215053763,0.5390397943214844
+1-s windows: alpha power only,Logistic regression,random,0.0,0.6021505376344086,0.5911580594679187
+1-s windows: all 70 window features,Random forest,blocked,1.0,0.5118279569892473,0.5020120724346077
+1-s windows: all 70 window features,Gradient boosting,blocked,1.0,0.47956989247311826,0.47116029510395707
+1-s windows: all 70 window features,Logistic regression,blocked,1.0,0.47096774193548385,0.46358707802369775
+1-s windows: band power only (no slow level),Random forest,blocked,1.0,0.47956989247311826,0.46861725911021684
+1-s windows: band power only (no slow level),Gradient boosting,blocked,1.0,0.4924731182795699,0.4856080930024592
+1-s windows: band power only (no slow level),Logistic regression,blocked,1.0,0.4774193548387097,0.4709926224010731
+1-s windows: alpha power only,Random forest,blocked,1.0,0.421505376344086,0.41177621283255084
+1-s windows: alpha power only,Gradient boosting,blocked,1.0,0.44516129032258067,0.4383243907891795
+1-s windows: alpha power only,Logistic regression,blocked,1.0,0.38924731182795697,0.3805611446456517
+1-s windows: all 70 window features,Random forest,forward,1.0,0.5705521472392638,0.5970926616915423
+1-s windows: all 70 window features,Gradient boosting,forward,1.0,0.558282208588957,0.5720226990049752
+1-s windows: all 70 window features,Logistic regression,forward,1.0,0.4754601226993865,0.49720149253731344
+1-s windows: band power only (no slow level),Random forest,forward,1.0,0.48466257668711654,0.5174129353233831
+1-s windows: band power only (no slow level),Gradient boosting,forward,1.0,0.49693251533742333,0.5221937189054726
+1-s windows: band power only (no slow level),Logistic regression,forward,1.0,0.48773006134969327,0.5177627487562189
+1-s windows: alpha power only,Random forest,forward,1.0,0.4938650306748466,0.5240982587064676
+1-s windows: alpha power only,Gradient boosting,forward,1.0,0.5,0.5180348258706468
+1-s windows: alpha power only,Logistic regression,forward,1.0,0.4171779141104294,0.4387049129353233

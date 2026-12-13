@@ -1,0 +1,72 @@
+{
+  "file": "honestsplit/demo/iid_rows.csv",
+  "fs": 1.0,
+  "features": [
+    "f1",
+    "f2",
+    "f3",
+    "f4",
+    "f5",
+    "f6"
+  ],
+  "integrity": {
+    "rows": 6000,
+    "missing": 0,
+    "duplicate_rows": 0,
+    "corrupt_rows": 0,
+    "corrupt_at_rows": [],
+    "local_extreme_rows": 0,
+    "local_extreme_by_channel": {},
+    "worst_abs_z": 4.992510528718954,
+    "flat_channels": []
+  },
+  "structure": {
+    "lag1_autocorr": 0.002276145468246353,
+    "autocorr": {
+      "1": 0.002276145468246353,
+      "2": -0.004612288405664409,
+      "4": -0.004205897728222841,
+      "8": 0.0007513039395950707,
+      "16": -0.00448213204763956,
+      "32": -0.007403206146856216,
+      "64": 0.002010669698423959,
+      "128": -0.002453260570120439,
+      "256": -0.013445937051878543,
+      "512": -0.0007780295117282612,
+      "1024": -0.006270603237550095
+    },
+    "decorrelation_s": 1.0,
+    "label_runs": 2966,
+    "median_run_s": 2.0,
+    "min_run_s": 1.0,
+    "max_run_s": 12.0,
+    "duration_s": 6000.0
+  },
+  "scores": {
+    "random": {
+      "1-nearest-neighbour": 0.6702880512091038,
+      "random forest": 0.7554498577524893
+    },
+    "blocked": {
+      "1-nearest-neighbour": 0.6773337482219062,
+      "random forest": 0.7550542318634423
+    },
+    "forward": {
+      "1-nearest-neighbour": 0.6675884824055649,
+      "random forest": 0.7479055053829278
+    }
+  },
+  "canary_random": 0.4964393669985775,
+  "canary_blocked": 0.4993376600284495,
+  "misaligned_random": 0.515544985775249,
+  "misaligned_blocked": 0.5198257467994309,
+  "honest_best": 0.7550542318634423,
+  "grade": "A",
+  "leak": false,
+  "reasons": [
+    "Honest splits (75.5%) agree with random K-fold (75.5%) within 5 points.",
+    "Under honest splits the best model reaches 75.5%: the signal generalises across time."
+  ],
+  "run_at": "2026-12-13 22:22",
+  "runtime_s": 11.22603464126587
+}
